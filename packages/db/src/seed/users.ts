@@ -37,32 +37,41 @@ export async function seedDemoUsers(
 ): Promise<SeededUsers> {
   const seeded = {} as SeededUsers;
   for (const { key, name } of DEMO_USERS) {
-    const email = demoEmail(key, opts.emailBase);
-    const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
-    let userId: string;
-    if (existing) {
-      userId = existing.id;
-      await tx
-        .update(users)
-        .set({ name, emailVerified: true, deletedAt: null, updatedAt: new Date() })
-        .where(eq(users.id, userId));
-    } else {
-      userId = seedId(`user:${key}`, opts.namespace);
-      await tx
-        .insert(users)
-        .values({ id: userId, email, name, emailVerified: true })
-        .onConflictDoUpdate({
-          target: users.id,
-          set: { email, name, emailVerified: true, deletedAt: null, updatedAt: new Date() },
-        });
-    }
-    seeded[key] = {
-      userId,
-      email,
-      workspaceId: await personalWorkspace(tx, userId, name, key, opts.namespace),
-    };
+    seeded[key] = await upsertUser(tx, {
+      key,
+      name,
+      email: demoEmail(key, opts.emailBase),
+      namespace: opts.namespace,
+    });
   }
   return seeded;
+}
+
+/** One seeded user and their personal workspace; see seedDemoUsers. */
+export async function upsertUser(
+  tx: DrizzleTx,
+  input: { key: string; name: string; email: string; namespace?: string },
+): Promise<SeededUser> {
+  const { key, name, email, namespace } = input;
+  const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
+  let userId: string;
+  if (existing) {
+    userId = existing.id;
+    await tx
+      .update(users)
+      .set({ name, emailVerified: true, deletedAt: null })
+      .where(eq(users.id, userId));
+  } else {
+    userId = seedId(`user:${key}`, namespace);
+    await tx
+      .insert(users)
+      .values({ id: userId, email, name, emailVerified: true })
+      .onConflictDoUpdate({
+        target: users.id,
+        set: { email, name, emailVerified: true, deletedAt: null, updatedAt: new Date() },
+      });
+  }
+  return { userId, email, workspaceId: await personalWorkspace(tx, userId, name, key, namespace) };
 }
 
 async function personalWorkspace(
