@@ -6,7 +6,7 @@ Context for AI coding sessions. Read this first. Before designing or changing an
 
 Plan My Event: a web app where a team plans and runs one event together (sub-events, tasks, budget, guests, invitations, attendance) with live updates. Generic across weddings, conferences, college fests, fairs and celebrations. Portfolio project intended to launch as a freemium product. Solo developer, India-first (INR, Indian phone numbers, Hindi later).
 
-Status: milestones 1–7 merged to `main`; milestone 8 done (PR from `feat/m8-registration-dashboard`); milestone 9 (seed data) is next. `docs/STATUS.md` says where to start.
+Status: milestones 1–8 merged to `main`; milestone 9 (seed data) done (PR from `feat/m9-seed-data`), which completes the MVP list; deployment is next. `docs/STATUS.md` says where to start.
 
 ## Source of truth
 
@@ -72,7 +72,7 @@ Run from the repository root. Node 22 (`.nvmrc`), pnpm 12.14.0 (`packageManager`
 | `docker compose -f infra/docker-compose.yml up -d --wait` | Start Postgres, Redis, SeaweedFS and Mailpit (see `infra/README.md`) |
 | `pnpm install` | Install dependencies |
 | `pnpm db:migrate` | Apply migrations (builds the packages `@pme/db` imports first) |
-| `pnpm db:seed` | Load demo data (empty until milestone 9) |
+| `pnpm db:seed` | Reset and load the demo events (Sharma Wedding, DevFest Bhopal 2026) and demo users; `DEMO_EMAIL_BASE`, `SEED_TODAY` and the API's `INVITATION_LINK_KEY` and `S3_*` (see DatabaseDesign "Seed data") |
 | `pnpm db:generate` | Write a new migration after a schema change; commit it with the change |
 | `pnpm db:check` | Check migrations are consistent |
 | `pnpm dev` | Web on `localhost:3000`, API on `localhost:4000` (OpenAPI at `/v1/docs`), worker, packages in watch mode |
