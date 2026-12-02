@@ -14,6 +14,7 @@ Short records of significant decisions: the context, what was decided, and the c
 | [008](008-seaweedfs-local-storage.md) | SeaweedFS replaces MinIO as the local S3 stand-in | Accepted |
 | [009](009-outbox-relay-in-milestone-2.md) | A minimal outbox relay ships in milestone 2 | Accepted |
 | [010](010-sign-in-with-better-auth.md) | Sign-in with Better Auth: what follows the library and what we add | Accepted |
+| [011](011-demo-data-never-emailed.md) | Demo data is never emailed: reserved domains skipped through Resend | Accepted |
 
 Template:
 
