@@ -709,10 +709,17 @@ Schema changes ship as reviewed, backward-compatible SQL migrations; data is kep
 | Seed | Contents | Used for |
 | --- | --- | --- |
 | Sharma Wedding | 5 sub-events, invite-only plus one RSVP dinner, 120 households, 3 card distributors, 40 tasks, 12 budget categories, 25 expenses | Demo and UI testing of the closed-event path |
-| DevFest Bhopal | 1 day, 12 sessions in 3 tracks, open registration with capacity, 400 registrations | Demo of the open-event path and capacity logic |
-| Load seed (script) | One 5,000-guest event with 15,000 activity rows | Checking query plans and dashboard latency before launch |
+| DevFest Bhopal | 1 day, 12 sessions in 3 tracks, open registration with capacity, 400 registrations, a few gallery photos | Demo of the open-event path and capacity logic |
+| Load seed (script) | One 5,000-guest event with 15,000 activity rows (not built yet) | Checking query plans and dashboard latency before launch |
 
-Seeds are idempotent scripts in packages/db that use fixed UUIDs, so they can be rerun safely.
+Seeds are scripts in packages/db (`src/seed/`, run with `pnpm db:seed`):
+
+- **Fixed ids.** Ids are UUIDv7-shaped hashes of a key, so running the seed again finds the same rows. A re-run deletes the demo events and writes them again in one transaction, which resets them. Their ids and guest links stay the same.
+- **Direct inserts.** Seeds write rows directly, not through core actions, so they can back-date history (registrations over 14 days, past activity) without queueing emails. They write the same shapes the actions write.
+- **Relative dates.** Dates are relative to the day the seed runs in the event's time zone (`SEED_TODAY` pins it), so the demos never go stale.
+- **Demo users.** Demo users sign in by email code. Their addresses are plus-addresses of `DEMO_EMAIL_BASE` (one real inbox on the hosted site), or `@demo.test` locally (Mailpit). A user who signed up with a demo address first keeps their account.
+- **No real email.** Seeded guests and registrants have `@demo.test` addresses, which the worker never sends to through Resend (decision 011).
+- **Photos.** Gallery photos are drawn in code, uploaded to storage and processed by the worker through `media.process`, like uploads. A re-run removes the demo events' files first. The seed needs the API's `INVITATION_LINK_KEY` (links) and the `S3_*` settings (photos).
 
 ### Retention
 
