@@ -1,18 +1,29 @@
 # Project status
 
-Last updated: Nov 23, 2026 · Updated at the end of every working step.
+Last updated: Dec 2, 2026 · Updated at the end of every working step.
 
 ## Current focus
 
-**Now: milestone 9 — seed data ("Sharma Wedding" and "DevFest Bhopal 2026" demo events).** Milestone 8 is done on `feat/m8-registration-dashboard` and open as a PR to `main` (rebase-merge). Milestones 1–7 are merged (PRs #1 and #2 squashed, #3–#8 rebase-merged).
+**Now: milestone 9 — seed data ("Sharma Wedding" and "DevFest Bhopal 2026" demo events)** on `feat/m9-seed-data`. Milestones 1–8 are merged (PRs #1 and #2 squashed, #3–#9 rebase-merged).
 
 ### Start here (next session)
 
-1. Once the milestone 8 PR is merged: `git checkout main && git pull`, then `docker compose -f infra/docker-compose.yml up -d --wait`, `pnpm install`, `pnpm db:migrate` (0010 adds `media`).
-2. Milestone 9 is `pnpm db:seed`: the two demo events from the PRD and Stitch (a wedding with households, invitations, RSVPs, tasks and budget; a conference with open registration, sessions with capacity, registrations, a gallery). Read DatabaseDesign "Seed data" and the Stitch dashboards for the numbers they show.
-3. Propose 9a, 9b, … here before building. Before launch, also see Follow-ups (Next.js security upgrade, Turnstile and R2 setup, CORS on the R2 buckets).
+1. `git checkout feat/m9-seed-data`, `docker compose -f infra/docker-compose.yml up -d --wait`, `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`.
+2. Next is 9b, the Sharma Wedding seed (see the milestone 9 table). Design: `docs/superpowers/specs/2026-12-02-m9-seed-data-design.md`.
+3. Before launch, also see Follow-ups (Next.js security upgrade, Turnstile and R2 setup, CORS on the R2 buckets). On the hosted site run the seed with `DEMO_EMAIL_BASE` set to a real inbox.
 
 Working style: a step at a time with a pause for the go-ahead; one learning note per step in `docs/learning/`; STATUS updated every step; one-line commits staged by file name; PRs rebase-merged.
+
+### Milestone 9 (in progress)
+
+Branch `feat/m9-seed-data`. `pnpm db:seed` writes the demo directly (fixed ids, one transaction, safe to rerun; re-running resets the demo events), with dates relative to the day it runs. Used locally (sign in as a demo user through Mailpit) and on the hosted site (demo users are plus-addresses of `DEMO_EMAIL_BASE`; real visitors sign up with their own email and make their own events). Design: `docs/superpowers/specs/2026-12-02-m9-seed-data-design.md`. Decided Dec 2: no plan documents per step; steps are built directly.
+
+| Step | What | Status |
+| --- | --- | --- |
+| 9a | Seed framework: `packages/db/src/seed/` with `seedId(key, namespace)` (UUIDv7-shaped, from a hash; the namespace keeps tests apart), `createSeedClock(today, timeZone)` on contracts' time helpers, `demoEmail` and `parseEmailBase` (`DEMO_EMAIL_BASE`; without it `@demo.test`), `runSeed` in one transaction; six demo users (Priya, Rahul, Meena, Arjun, Ananya, Kabir) with personal workspaces, reusing an account already signed up with a demo email; `SEED_TODAY` override. Worker skips `.test`, `.example`, `.invalid`, `.localhost` addresses when sending through Resend (decision 011); Mailpit still gets everything | Done |
+| 9b | Sharma Wedding: 5 sub-events (invite-only plus one RSVP dinner), venues, roles and the demo members (Rahul co-organiser, Meena card distributor, Arjun scoped to one sub-event), 120 households, invitations with RSVPs and attendance, 40 tasks (some overdue, some this week), 12 budget categories, 25 expenses with payments due, activity history, notifications | To do |
+| 9c | DevFest Bhopal 2026: one day, 12 sessions in 3 tracks with capacity (some full), open registration, 400 registrations spread over 14 days, Ananya owner and Kabir volunteer, tasks and budget, a few gallery photos | To do |
+| 9d | Review, docs (CLAUDE.md commands, DatabaseDesign seed notes), PR to `main` | To do |
 
 ### Milestone 8 (done)
 
@@ -385,4 +396,4 @@ None right now.
 
 ## Learning notes
 
-Index by topic: [`docs/learning/README.md`](learning/README.md) (backend, frontend, infra). Latest: [53 Reviewing milestone 8](learning/backend/53-milestone-8-review.md).
+Index by topic: [`docs/learning/README.md`](learning/README.md) (backend, frontend, infra). Latest: [54 Seeding demo data](learning/backend/54-seed-data.md).

@@ -34,6 +34,7 @@ API, worker, database and the shared packages behind them.
 - [49 Open registration](backend/49-open-registration.md)
 - [51 Media uploads](backend/51-media-uploads.md)
 - [53 Reviewing milestone 8](backend/53-milestone-8-review.md)
+- [54 Seeding demo data](backend/54-seed-data.md)
 
 ## Frontend
 
