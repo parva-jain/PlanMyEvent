@@ -1,5 +1,5 @@
 import { eq, inArray } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { users } from '../schema/auth.js';
 import { workspaces } from '../schema/workspaces.js';
@@ -9,6 +9,9 @@ import { demoEmail } from './emails.js';
 import { deleteEvents, deleteSeededUsers } from './reset.js';
 import { demoEventIds, runSeed } from './run.js';
 import { DEMO_USERS } from './users.js';
+
+// A whole seed is a few thousand rows: seconds when every package's tests share the database.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const { pool, db } = connectTestDb();
 const namespace = newId();

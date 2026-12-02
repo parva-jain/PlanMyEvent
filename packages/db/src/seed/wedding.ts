@@ -440,6 +440,9 @@ export async function seedWedding(
   );
 
   // History: the activity feed and the bell.
+  const householdNames = new Map(
+    guests.map((household, index) => [ids(`household:${index}`), household.name]),
+  );
   const by = (key: keyof typeof people) => ({ user: people[key], name: names[key] });
   const taskRow = (key: string) => taskRows.find((row) => row.id === ids(`task:${key}`))!;
   const activity: ActivitySpec[] = [
@@ -486,8 +489,9 @@ export async function seedWedding(
       .slice(0, 12)
       .map((row) => ({
         at: row.respondedAt!,
-        actor: { label: guests[indexOfHousehold(row.householdId, ids)]!.name },
-        action: 'update',
+        actor: { label: householdNames.get(row.householdId)! },
+        // What a guest answering through their link logs (rsvp-actions).
+        action: 'respond',
         entityType: 'attendance',
         entityId: row.id,
         before: { subEventId: row.subEventId, status: 'invited', partySize: row.partySize },
@@ -1240,11 +1244,4 @@ function responseFor(
   const [confirm, decline] = rates[key];
   const roll = random.next();
   return roll < confirm ? 'confirmed' : roll < confirm + decline ? 'declined' : 'invited';
-}
-
-function indexOfHousehold(householdId: string, ids: (key: string) => string): number {
-  for (let index = 0; index < 120; index++) {
-    if (ids(`household:${index}`) === householdId) return index;
-  }
-  return 0;
 }

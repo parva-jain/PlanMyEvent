@@ -1,6 +1,6 @@
 import { dashboardFor } from '@pme/core';
 import { and, count, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { loadAccess } from '../access.js';
 import { loadDashboardAggregate } from '../queries/dashboard.js';
@@ -13,6 +13,9 @@ import { newId } from '../uuid.js';
 import { deleteEvents, deleteSeededUsers } from './reset.js';
 import { demoEventIds, runSeed, type SeedSummary } from './run.js';
 import type { SeedStorage } from './storage.js';
+
+// A whole seed is a few thousand rows: seconds when every package's tests share the database.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const { pool, db } = connectTestDb();
 const namespace = newId();
