@@ -9,7 +9,7 @@ Last updated: Dec 2, 2026 · Updated at the end of every working step.
 ### Start here (next session)
 
 1. `git checkout feat/m9-seed-data`, `docker compose -f infra/docker-compose.yml up -d --wait`, `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`.
-2. Next is 9b, the Sharma Wedding seed (see the milestone 9 table). Design: `docs/superpowers/specs/2026-12-02-m9-seed-data-design.md`.
+2. Next is 9c, the DevFest Bhopal 2026 seed (see the milestone 9 table). Design: `docs/superpowers/specs/2026-12-02-m9-seed-data-design.md`.
 3. Before launch, also see Follow-ups (Next.js security upgrade, Turnstile and R2 setup, CORS on the R2 buckets). On the hosted site run the seed with `DEMO_EMAIL_BASE` set to a real inbox.
 
 Working style: a step at a time with a pause for the go-ahead; one learning note per step in `docs/learning/`; STATUS updated every step; one-line commits staged by file name; PRs rebase-merged.
@@ -21,7 +21,7 @@ Branch `feat/m9-seed-data`. `pnpm db:seed` writes the demo directly (fixed ids, 
 | Step | What | Status |
 | --- | --- | --- |
 | 9a | Seed framework: `packages/db/src/seed/` with `seedId(key, namespace)` (UUIDv7-shaped, from a hash; the namespace keeps tests apart), `createSeedClock(today, timeZone)` on contracts' time helpers, `demoEmail` and `parseEmailBase` (`DEMO_EMAIL_BASE`; without it `@demo.test`), `runSeed` in one transaction; six demo users (Priya, Rahul, Meena, Arjun, Ananya, Kabir) with personal workspaces, reusing an account already signed up with a demo email; `SEED_TODAY` override. Worker skips `.test`, `.example`, `.invalid`, `.localhost` addresses when sending through Resend (decision 011); Mailpit still gets everything | Done |
-| 9b | Sharma Wedding: 5 sub-events (invite-only plus one RSVP dinner), venues, roles and the demo members (Rahul co-organiser, Meena card distributor, Arjun scoped to one sub-event), 120 households, invitations with RSVPs and attendance, 40 tasks (some overdue, some this week), 12 budget categories, 25 expenses with payments due, activity history, notifications | To do |
+| 9b | Sharma Wedding (`seed/wedding.ts`, shared pieces in `seed/event-shell.ts`): starts 18 days after the seed runs, Asia/Kolkata, budget ₹40 lakh, guests per sub-event; three venues and five sub-events (Haldi, Mehendi, Sangeet, Wedding invite-only; Reception dinner RSVP), the mehendi's capacity set so it is 94% full; standard roles plus "Card distributor"; seven members (Priya owner, Rahul admin, Kavya Joshi editor, Meena, Sunita Sharma and Vikram Rao card distributors, Arjun helper on the sangeet only; the three extras are `@demo.test`); 120 households (392 guests) with contacts on made-up `+91 99999 0xxxx` numbers and `@demo.test` emails; invitations (family to all five, relatives from the mehendi, the rest to the wedding and reception; delivered in person, sent digitally, 15 not sent) with links derived from `INVITATION_LINK_KEY` and attendance answered per sub-event; 40 tasks (the template's 12, mostly done, plus 28; 3 overdue, 5 due this week, 2 blocked, 4 subtasks); the template's 12 categories and 25 expenses in every payment state (4 due within 6 days); back-dated activity and six notifications. Seeded randomness is reproducible (`seed/random.ts`). `deleteEvents` moved from the test helpers to `seed/reset.ts` (now also clears the event's outbox rows); a re-run resets the event. The CLI prints a sample guest link. Tests check the dashboard numbers, Arjun's and Meena's scoped views, the link hash and the reset | Done |
 | 9c | DevFest Bhopal 2026: one day, 12 sessions in 3 tracks with capacity (some full), open registration, 400 registrations spread over 14 days, Ananya owner and Kabir volunteer, tasks and budget, a few gallery photos | To do |
 | 9d | Review, docs (CLAUDE.md commands, DatabaseDesign seed notes), PR to `main` | To do |
 
@@ -314,6 +314,7 @@ None right now.
 
 ## Follow-ups
 
+- Seeded wedding guests have made-up `+91 99999 0xxxx` phones and `@demo.test` emails. When V2 adds WhatsApp messages, skip those numbers the way decision 011 skips reserved email domains.
 - Deleting an event (202 job) is designed but not built.
 - Next.js 16.4.2 has a published security advisory (`next build` says so and stops every other run); upgrade before deploying.
 - Registration re-sends the link to someone already registered on every matching submit; Turnstile and 5/min per IP limit abuse, but a per-invitation cooldown (one resend an hour) would stop someone flooding a known address.
@@ -396,4 +397,4 @@ None right now.
 
 ## Learning notes
 
-Index by topic: [`docs/learning/README.md`](learning/README.md) (backend, frontend, infra). Latest: [54 Seeding demo data](learning/backend/54-seed-data.md).
+Index by topic: [`docs/learning/README.md`](learning/README.md) (backend, frontend, infra). Latest: [55 The Sharma Wedding seed](learning/backend/55-wedding-seed.md).
