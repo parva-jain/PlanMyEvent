@@ -45,6 +45,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Uploads go to S3 storage. Service containers can't take SeaweedFS's arguments, so the
+      # same release as infra/docker-compose.yml runs here with the repo's config and buckets.
+      - name: Start SeaweedFS (S3 storage)
+        run: |
+          node -e "fetch('https://github.com/seaweedfs/seaweedfs/releases/download/4.48/linux_amd64.tar.gz').then(async (r) => { if (!r.ok) throw new Error(r.status); require('fs').writeFileSync('/tmp/weed.tgz', Buffer.from(await r.arrayBuffer())); })"
+          tar -xzf /tmp/weed.tgz -C /tmp weed
+          mkdir -p /tmp/seaweedfs
+          /tmp/weed mini -dir=/tmp/seaweedfs -bucket=pme-public,pme-private \
+            -s3.config="$PWD/infra/seaweedfs/s3.json" -webdav=false -admin.ui=false \
+            > /tmp/seaweedfs.log 2>&1 &
+          node -e "(async () => { for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:8333/healthz')).ok) return; } catch {} await new Promise((r) => setTimeout(r, 1000)); } console.error('SeaweedFS did not start'); process.exit(1); })()"
 
       - run: pnpm format:check
       - run: pnpm lint
@@ -78,7 +89,7 @@ jobs:
           grep "processed sample job" worker.log
       - name: Server logs
         if: failure()
-        run: cat api.log worker.log || true
+        run: cat api.log worker.log /tmp/seaweedfs.log || true
 
   e2e:
     name: Playwright smoke tests
@@ -124,6 +135,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Uploads go to S3 storage. Service containers can't take SeaweedFS's arguments, so the
+      # same release as infra/docker-compose.yml runs here with the repo's config and buckets.
+      - name: Start SeaweedFS (S3 storage)
+        run: |
+          node -e "fetch('https://github.com/seaweedfs/seaweedfs/releases/download/4.48/linux_amd64.tar.gz').then(async (r) => { if (!r.ok) throw new Error(r.status); require('fs').writeFileSync('/tmp/weed.tgz', Buffer.from(await r.arrayBuffer())); })"
+          tar -xzf /tmp/weed.tgz -C /tmp weed
+          mkdir -p /tmp/seaweedfs
+          /tmp/weed mini -dir=/tmp/seaweedfs -bucket=pme-public,pme-private \
+            -s3.config="$PWD/infra/seaweedfs/s3.json" -webdav=false -admin.ui=false \
+            > /tmp/seaweedfs.log 2>&1 &
+          node -e "(async () => { for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:8333/healthz')).ok) return; } catch {} await new Promise((r) => setTimeout(r, 1000)); } console.error('SeaweedFS did not start'); process.exit(1); })()"
       - run: pnpm db:migrate
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -132,3 +154,6 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+      - name: SeaweedFS log
+        if: failure()
+        run: cat /tmp/seaweedfs.log || true

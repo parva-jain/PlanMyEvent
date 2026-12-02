@@ -35,3 +35,7 @@ Deleting a photo now writes a `media.purge` outbox row, and the worker deletes t
 - A per-invitation cooldown on resending the registration link. Today Turnstile and the per-IP limit are what stop someone flooding a known address.
 - The Next.js security advisory: upgrade before deploying.
 - CORS rules on the R2 buckets, and real Turnstile keys, when production is set up.
+
+## CI needed storage too
+
+The PR's first CI run failed every upload test: CI started Postgres, Redis and Mailpit, but not SeaweedFS, so the API answered 500 and the gallery never filled. GitHub's service containers can't pass a program its arguments (`weed mini -bucket=…`), so both CI jobs now download the same SeaweedFS release as local compose, start it in the background with the repo's `s3.json`, and wait for its health check. Locally everything passed because Docker Compose already ran it, which is why it took CI to notice.
