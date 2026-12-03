@@ -73,5 +73,6 @@ Repository tooling, Docker, CI and deployment.
 - [16 Docker Compose for local services](infra/16-docker-compose.md)
 - [17 Docker images for the apps](infra/17-docker-images.md)
 - [18 Continuous integration](infra/18-continuous-integration.md)
+- [58 Getting the code ready to deploy](infra/58-deploy-prep.md)
 
 New notes keep the next number and go in the folder that matches their topic.

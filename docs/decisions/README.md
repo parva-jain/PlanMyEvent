@@ -15,6 +15,7 @@ Short records of significant decisions: the context, what was decided, and the c
 | [009](009-outbox-relay-in-milestone-2.md) | A minimal outbox relay ships in milestone 2 | Accepted |
 | [010](010-sign-in-with-better-auth.md) | Sign-in with Better Auth: what follows the library and what we add | Accepted |
 | [011](011-demo-data-never-emailed.md) | Demo data is never emailed: reserved domains skipped through Resend | Accepted |
+| [012](012-self-hosted-on-oracle-free-tier.md) | Self-hosted on one Oracle Cloud free server with Docker Compose | Accepted |
 
 Template:
 

@@ -1,16 +1,28 @@
 # Project status
 
-Last updated: Dec 2, 2026 · Updated at the end of every working step.
+Last updated: Dec 3, 2026 · Updated at the end of every working step.
 
 ## Current focus
 
-**Now: deployment.** Milestone 9 (seed data) is done on `feat/m9-seed-data` and open as a PR to `main` (rebase-merge); with it every MVP milestone is built. Milestones 1–8 are merged (PRs #1 and #2 squashed, #3–#9 rebase-merged).
+**Now: milestone 10, deployment** on `feat/m10-deployment`. Every MVP milestone is built and merged (PRs #1 and #2 squashed, #3–#10 rebase-merged).
 
 ### Start here (next session)
 
-1. Once the milestone 9 PR is merged: `git checkout main && git pull`, `docker compose -f infra/docker-compose.yml up -d --wait`, `pnpm install`, `pnpm db:migrate`, `pnpm db:seed` (prints the demo logins, a guest link, DevFest's public page). Try the demos by hand first (the user planned to).
-2. Then deployment: pick hosts, then work through Follow-ups first (Next.js security upgrade, Turnstile and R2 setup, CORS on the R2 buckets). Propose the steps here before building.
-3. On the hosted site run the seed with `DEMO_EMAIL_BASE` set to a real inbox and the same `INVITATION_LINK_KEY` and `S3_*` settings as the API and worker.
+1. Next is 10b (accounts and domain). The user is buying a domain and signing up for Oracle Cloud; 10b and 10c need both.
+2. On the hosted site run the seed with `DEMO_EMAIL_BASE` set to a real inbox and the same `INVITATION_LINK_KEY` and `S3_*` settings as the API and worker (10d).
+
+### Milestone 10 (in progress)
+
+Branch `feat/m10-deployment`. Hosting decided Dec 3 ([decision 012](decisions/012-self-hosted-on-oracle-free-tier.md)): one Oracle Cloud Always Free ARM server running everything in Docker Compose (Hetzner CX22 as the fallback), Cloudflare for DNS, proxy, R2 and Turnstile, Resend, Sentry; images built in GitHub Actions. Goal: free or nearly free (a domain only) and a full tour of deployment.
+
+| Step | What | Status |
+| --- | --- | --- |
+| 10a | Ready the code: Next.js 16.4.6 (security advisory); `CLIENT_IP_HEADER` on the API (`cf-connecting-ip` behind Cloudflare; rate limits, Turnstile and Better Auth read the visitor, not the proxy); `migrate` image is the compiled `@pme/db` (`dist/migrate.js`, 188 MB, no toolchain); web builds in its own `web-build` stage with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_SIGN_IN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` build arguments (an empty one falls back); venue `mapUrl` http(s) only; `safeReturnTo` resolves with `new URL` and requires the same origin | Done |
+| 10b | Accounts and domain: domain on Cloudflare DNS; R2 buckets, CORS, public media domain, API token; Turnstile keys; Resend domain (SPF, DKIM); Sentry; Google OAuth production redirect | Next |
+| 10c | The server: Oracle ARM instance, SSH keys only, non-root user, firewall, automatic security updates, Docker | |
+| 10d | Production compose: images from GHCR, reverse proxy with HTTPS (or Cloudflare Tunnel), Postgres and Redis on volumes, env and secrets files, migrate, hosted seed | |
+| 10e | CI/CD: GitHub Actions builds arm64 images, pushes to GHCR, deploys over SSH, migrates, health-checks, rolls back | |
+| 10f | Operations: nightly `pg_dump` to R2 and a restore drill, uptime monitor, logs, runbook | |
 
 Working style: a step at a time with a pause for the go-ahead; one learning note per step in `docs/learning/`; STATUS updated every step; one-line commits staged by file name; PRs rebase-merged.
 
@@ -155,7 +167,7 @@ Local services: `docker compose -f infra/docker-compose.yml up -d --wait` (Postg
 | Job ids joined with `-` via `jobId()`, never `:` | BullMQ rejects most ids containing `:` | [Decision 005](decisions/005-job-id-format.md) |
 | Custom health checks instead of `@nestjs/terminus` | Response must match the `HealthReady` contract | This file |
 | Toast via Sonner | shadcn deprecated its Toast component | Item 8 |
-| Next.js 16.4.2, not 16.4.3 | 16.4.3 was under a day old and failed pnpm's `minimumReleaseAge`; bump once it ages | This file |
+| Next.js 16.4.2, not 16.4.3 | 16.4.3 was under a day old and failed pnpm's `minimumReleaseAge`; bump once it ages (now 16.4.6, Dec 3) | This file |
 | ~~Dark tokens from the Stitch dark UI kit~~ superseded by decision 007; status, accent and event tints in dark are derived and marked provisional in `globals.css` | Neither DESIGN.md nor Stitch defines them | `apps/web/src/styles/globals.css` |
 | DESIGN.md `text` tokens are `fg`, `fg-secondary`, `fg-muted` in code | Avoids classes like `text-text-secondary` | `globals.css` comment |
 | next-intl without locale routing (English only) | Routing arrives with Hindi | `src/i18n/request.ts` |
@@ -209,7 +221,7 @@ Local services: `docker compose -f infra/docker-compose.yml up -d --wait` (Postg
 | CI smoke step starts the built API and worker against Postgres and Redis services | Proves the builds boot and connect, not just compile; first real use of the Redis service | `.github/workflows/ci.yml` |
 | One `infra/Dockerfile` with targets `api`, `worker`, `web`, `migrate`; Node apps packaged with `pnpm deploy --prod --legacy`, web from Next's standalone output; run as `node` user | One shared build stage; production images carry no dev dependencies or pnpm | `infra/Dockerfile` |
 | Node 22.23.4 in images although only 4 days old | Security release (seven CVEs); exception to the release-age wait | `infra/Dockerfile` |
-| Migrations in compose run from the full build stage (`migrate` target) | `migrate.ts` runs through tsx and isn't compiled; a production migration step is decided with deployment | `infra/Dockerfile` |
+| `migrate` image is the compiled `@pme/db` deployed with `pnpm deploy` (Dec 3; was the full build stage running tsx) | Production runs it once per deploy; no toolchain in it | `infra/Dockerfile` |
 | `@pme/config`'s ESLint presets moved to devDependencies; apps list `"files": ["dist"]` | Lint tooling was shipping in production images (API image 407 → 343 MB); without `files`, deploy skipped the git-ignored `dist` | `packages/config/package.json` |
 | Redis with `noeviction` and append-only file | BullMQ requirement; queued jobs are never evicted | `infra/docker-compose.yml` |
 | Floating hero cards on desktop only | No room around the card on phones | `hero.tsx` |
@@ -316,10 +328,10 @@ None right now.
 
 - Seeded wedding guests have made-up `+91 99999 0xxxx` phones and `@demo.test` emails. When V2 adds WhatsApp messages, skip those numbers the way decision 011 skips reserved email domains.
 - Deleting an event (202 job) is designed but not built.
-- Next.js 16.4.2 has a published security advisory (`next build` says so and stops every other run); upgrade before deploying.
+- `src/tasks.test.ts` (db) failed once under the full parallel `pnpm test` (Dec 3) and passed alone; watch for a timeout like the seed tests had.
+- The compose `app` profile sets `NODE_ENV=production` without `INVITATION_LINK_KEY`, `TURNSTILE_SECRET_KEY` or `S3_*`, so its API won't start; 10d's production compose replaces it or it gets those values.
 - Registration re-sends the link to someone already registered on every matching submit; Turnstile and 5/min per IP limit abuse, but a per-invitation cooldown (one resend an hour) would stop someone flooding a known address.
 - Free-plan event limits (402 plan_limit_reached) once limits are set before launch.
-- Rate limits trust the first `X-Forwarded-For` value. In production behind Cloudflare, read `CF-Connecting-IP` instead (make the header configurable), or clients can rotate the header to dodge per-IP limits; the per-email limit still holds.
 - Google sign-in before launch: publish the OAuth consent screen (Google verification; until then only test users can sign in) and add the production redirect URI `{API_URL}/v1/auth/callback/google`.
 - Google linked to an existing email account doesn't copy the profile photo (Better Auth leaves user info alone on linking). Fill `avatar_url` on link only when it's empty, without overwriting the name.
 - Only home-page messages need to reach the browser; today all namespaces (including `devUi`) are sent. Trim if step G needs the bytes.
@@ -342,9 +354,7 @@ None right now.
   - The idempotency request hash uses `JSON.stringify(body)`, so the same fields in a different order get 422; hash canonical JSON (M3 #3).
   - Changing an event's dates doesn't check its sub-events, and sub-events aren't checked against the event's dates (M3 #5).
   - Saving a sub-event someone else deleted says "Couldn't save"; map `not_found` to "was removed" and refresh (M3 #6).
-  - `mapUrl` accepts `javascript:` and `data:` URLs; restrict to `http(s)` before anything renders it (M3 #7).
   - A role manager can trim `roles.manage` from their own role and lock themselves out; warn or refuse (M4 #2).
-  - `safeReturnTo` accepts `/` followed by a tab, CR or LF, which browsers may turn into `//host`; parse with `new URL(value, origin)` and require the same origin (M4 #4).
   - Opening a used-up email invite again as the member who used it shows "expired" instead of "you're already in" (M4 #5).
   - A double tap on Leave can write two `leave` activity rows if both pass the member check; stop when `members.remove` returns false (M4 #6).
 - Undo of a venue delete brings the venue back but doesn't re-attach the sub-events it was cleared from (that clearing writes no entries of its own).
@@ -397,4 +407,4 @@ None right now.
 
 ## Learning notes
 
-Index by topic: [`docs/learning/README.md`](learning/README.md) (backend, frontend, infra). Latest: [57 Reviewing milestone 9](learning/backend/57-milestone-9-review.md).
+Index by topic: [`docs/learning/README.md`](learning/README.md) (backend, frontend, infra). Latest: [58 Getting the code ready to deploy](learning/infra/58-deploy-prep.md).
