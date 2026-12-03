@@ -108,7 +108,12 @@ const dateOrderIssue = { message: 'Must be on or after the start date', path: ['
 export const VenueInputSchema = z.object({
   name: z.string().trim().min(1, 'Enter a venue name').max(120),
   address: z.string().trim().max(300).nullable().optional(),
-  mapUrl: z.url().max(500).nullable().optional(),
+  // http(s) only: a javascript: or data: link would run when someone opens it.
+  mapUrl: z
+    .url({ protocol: /^https?$/, error: 'Enter a web link (https://…)' })
+    .max(500)
+    .nullable()
+    .optional(),
 });
 
 export const CreateEventSchema = z
