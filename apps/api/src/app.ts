@@ -4,6 +4,7 @@ import { toNodeHandler } from 'better-auth/node';
 import { Logger } from 'nestjs-pino';
 
 import { AUTH, type Auth } from './auth/auth';
+import { clientIpFromHeader } from './config/client-ip';
 import { API_ENV } from './config/config.module';
 import type { ApiEnv } from './config/env';
 import { LiveIoAdapter } from './live/live-io.adapter';
@@ -20,6 +21,8 @@ export function configureApp(app: NestExpressApplication): ApiEnv {
     req.id = genRequestId(req, res);
     next();
   });
+  // Before Better Auth and the rate limits, which all read req.ip.
+  if (env.CLIENT_IP_HEADER) app.use(clientIpFromHeader(env.CLIENT_IP_HEADER));
   // CORS before anything that answers requests, Better Auth included: the web app calls
   // every route cross-origin.
   app.enableCors({

@@ -52,6 +52,14 @@ export function loadApiEnv(source: Record<string, string | undefined> = process.
       /** Google sign-in is on only when both are set. */
       GOOGLE_CLIENT_ID: z.string().optional(),
       GOOGLE_CLIENT_SECRET: z.string().optional(),
+      /**
+       * Header carrying the visitor's address from the proxy in front (`cf-connecting-ip`
+       * behind Cloudflare). Unset: X-Forwarded-For with one trusted hop.
+       */
+      CLIENT_IP_HEADER: z
+        .string()
+        .regex(/^[A-Za-z0-9-]+$/)
+        .optional(),
       SHUTDOWN_GRACE_SECONDS: z.coerce.number().int().min(0).max(60).default(0),
       SENTRY_DSN: z.url().optional(),
       SENTRY_ENVIRONMENT: z.string().optional(),
