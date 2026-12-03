@@ -21,15 +21,30 @@ FROM deps AS build
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --offline
-RUN pnpm turbo run build --filter=@pme/api --filter=@pme/worker --filter=@pme/web
+RUN pnpm turbo run build --filter=@pme/api --filter=@pme/worker
 # A self-contained folder per Node app: its dist plus production dependencies only, with
-# workspace packages copied in rather than symlinked.
+# workspace packages copied in rather than symlinked. @pme/db's carries the compiled
+# migrate script and the migration files.
 RUN pnpm deploy --filter=@pme/api --prod --legacy /out/api \
- && pnpm deploy --filter=@pme/worker --prod --legacy /out/worker
+ && pnpm deploy --filter=@pme/worker --prod --legacy /out/worker \
+ && pnpm deploy --filter=@pme/db --prod --legacy /out/db
+# The web app builds in its own stage, so the API, worker and migrate images don't wait for it.
+# The browser bundle has NEXT_PUBLIC_* values written into it at build time, so they are
+# build arguments (unset: the local defaults).
+FROM build AS web-build
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_GOOGLE_SIGN_IN
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+RUN pnpm turbo run build --filter=@pme/web
 
-# Runs migrations with the full toolchain (tsx); used by compose before the API starts.
-FROM build AS migrate
-CMD ["pnpm", "db:migrate"]
+# Applies pending migrations and exits; run once per deploy, before the new API starts.
+# Two at once are safe (migrate.ts holds an advisory lock).
+FROM ${NODE_IMAGE} AS migrate
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /out/db ./
+USER node
+CMD ["node", "dist/migrate.js"]
 
 FROM ${NODE_IMAGE} AS api
 ENV NODE_ENV=production
@@ -53,9 +68,9 @@ CMD ["node", "dist/main.js"]
 FROM ${NODE_IMAGE} AS web
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
-COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+COPY --from=web-build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=web-build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=web-build --chown=node:node /repo/apps/web/public ./apps/web/public
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
