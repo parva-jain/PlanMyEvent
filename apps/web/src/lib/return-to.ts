@@ -5,11 +5,21 @@
  */
 export const RETURN_PARAM = 'next';
 
+// Any fixed origin works: a value is safe when resolving it against one keeps that origin.
+const BASE = 'https://return-to.invalid';
+
 export function safeReturnTo(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+  if (!value?.startsWith('/')) return null;
+  // Browsers drop tabs and newlines and read `\` as `/`, so `/<tab>/evil.com` or `/\evil.com`
+  // would leave the site; parsing the way they do catches every such spelling.
+  let url: URL;
+  try {
+    url = new URL(value, BASE);
+  } catch {
     return null;
   }
-  return value;
+  if (url.origin !== BASE) return null;
+  return url.pathname + url.search + url.hash;
 }
 
 /** The `?next=` of the current page, read in the browser only. */
