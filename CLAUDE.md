@@ -6,7 +6,7 @@ Context for AI coding sessions. Read this first. Before designing or changing an
 
 Plan My Event: a web app where a team plans and runs one event together (sub-events, tasks, budget, guests, invitations, attendance) with live updates. Generic across weddings, conferences, college fests, fairs and celebrations. Portfolio project intended to launch as a freemium product. Solo developer, India-first (INR, Indian phone numbers, Hindi later).
 
-Status: milestones 1–8 merged to `main`; milestone 9 (seed data) done (PR from `feat/m9-seed-data`), which completes the MVP list; deployment is next. `docs/STATUS.md` says where to start.
+Status: milestones 1–9 merged to `main` (the MVP list is built); milestone 10, deployment, is in progress on `feat/m10-deployment` (decision 012: one Oracle Cloud free server, Docker Compose, Cloudflare). `docs/STATUS.md` says where to start.
 
 ## Source of truth
 
