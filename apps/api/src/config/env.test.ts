@@ -40,4 +40,11 @@ describe('loadApiEnv', () => {
   it('caps the shutdown grace period', () => {
     expect(() => loadApiEnv({ SHUTDOWN_GRACE_SECONDS: '61' })).toThrow(EnvValidationError);
   });
+
+  it('accepts a header name for the client address, nothing else', () => {
+    expect(loadApiEnv({ CLIENT_IP_HEADER: 'CF-Connecting-IP' }).CLIENT_IP_HEADER).toBe(
+      'CF-Connecting-IP',
+    );
+    expect(() => loadApiEnv({ CLIENT_IP_HEADER: 'cf connecting ip' })).toThrow(EnvValidationError);
+  });
 });

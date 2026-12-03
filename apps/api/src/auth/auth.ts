@@ -130,7 +130,7 @@ export function createAuth({ env, db, rateLimiter, signInCodes, onUserCreated }:
       database: { generateId: () => newId() },
       useSecureCookies: env.API_URL.startsWith('https://'),
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
-      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
+      ipAddress: { ipAddressHeaders: [env.CLIENT_IP_HEADER?.toLowerCase() ?? 'x-forwarded-for'] },
     },
     logger: {
       level: 'warn',
