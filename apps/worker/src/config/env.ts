@@ -35,6 +35,11 @@ export function loadWorkerEnv(source: Record<string, string | undefined> = proce
       SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
       RESEND_API_KEY: z.string().optional(),
       EMAIL_FROM: devDefault(z.string().min(3), 'Plan My Event <hello@planmyevent.local>', nodeEnv),
+      /**
+       * Drop email to reserved domains such as the demo's `@demo.test` (decision 011). Unset: on
+       * for Resend, off for SMTP (Mailpit shows everything); set true for a real SMTP server.
+       */
+      EMAIL_SKIP_RESERVED: z.stringbool().optional(),
     },
     source,
   );
@@ -52,7 +57,11 @@ export function loadWorkerEnv(source: Record<string, string | undefined> = proce
   if (issues.length) {
     throw new EnvValidationError(issues);
   }
-  return { ...env, SMTP_URL: env.SMTP_URL ?? 'smtp://localhost:1025' };
+  return {
+    ...env,
+    SMTP_URL: env.SMTP_URL ?? 'smtp://localhost:1025',
+    EMAIL_SKIP_RESERVED: env.EMAIL_SKIP_RESERVED ?? env.EMAIL_TRANSPORT === 'resend',
+  };
 }
 
 export type WorkerEnv = ReturnType<typeof loadWorkerEnv>;
