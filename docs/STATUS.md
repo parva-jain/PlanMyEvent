@@ -8,7 +8,7 @@ Last updated: Dec 3, 2026 · Updated at the end of every working step.
 
 ### Start here (next session)
 
-1. Go live by following `infra/prod/README.md`. The user is claiming `planmyevent.run.place` (DNSExit) and signing up for Oracle Cloud, and needs a Gmail app password and Turnstile keys. Then: create the server, add the DNS records, set up the server, fill in `.env`, `docker compose up -d --build --wait`, then `docker compose run --rm tools pnpm db:seed`.
+1. Go live by following `infra/prod/README.md`. The user is claiming `planmyevent.run.place` (DNSExit) and signing up for Oracle Cloud, and needs Turnstile keys and the domain verified in Resend (the API key is ready). Then: create the server, add the DNS records, set up the server, fill in `.env`, `docker compose up -d --build --wait`, then `docker compose run --rm tools pnpm db:seed`.
 2. After go-live: 10e and 10f.
 
 ### Milestone 10 (in progress)
@@ -16,7 +16,7 @@ Last updated: Dec 3, 2026 · Updated at the end of every working step.
 Branch `feat/m10-deployment`. Hosting decided Dec 3 ([decision 012](decisions/012-self-hosted-on-oracle-free-tier.md)): one Oracle Cloud Always Free ARM server running everything in Docker Compose (Hetzner CX22 as the fallback). Amended Dec 5, when the user chose ₹0 and going live first:
 - free DNSExit domain `planmyevent.run.place` (not on the Public Suffix List, so no Cloudflare zone);
 - Caddy serving one address (`/v1` and `/socket.io` go to the API) plus `s3.<domain>`;
-- SeaweedFS on the server instead of R2, and Gmail SMTP instead of Resend;
+- SeaweedFS on the server instead of R2, and Resend with the free domain verified through DNSExit (Gmail SMTP as the fallback);
 - images built on the server.
 
 CI-built images, backups and monitoring come after go-live.
@@ -24,9 +24,9 @@ CI-built images, backups and monitoring come after go-live.
 | Step | What | Status |
 | --- | --- | --- |
 | 10a | Ready the code: Next.js 16.4.6 (security advisory); `CLIENT_IP_HEADER` on the API (`cf-connecting-ip` behind Cloudflare; rate limits, Turnstile and Better Auth read the visitor, not the proxy); `migrate` image is the compiled `@pme/db` (`dist/migrate.js`, 188 MB, no toolchain); web builds in its own `web-build` stage with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_SIGN_IN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` build arguments (an empty one falls back); venue `mapUrl` http(s) only; `safeReturnTo` resolves with `new URL` and requires the same origin | Done |
-| 10b | Production stack, `infra/prod/`: `compose.yml` (project `pme-prod`; Caddy 2.11.9 is the only service with ports, 80/443; Postgres, Redis, SeaweedFS with its S3 users from a compose `configs` block; migrate, api, worker, web built from `infra/Dockerfile`; `tools` profile with the full toolchain for `pnpm db:seed`); Caddy has network aliases `<domain>` and `s3.<domain>`, so containers calling the public addresses reach it directly; the API signs upload links for `https://s3.<domain>`, and the worker and seed use `http://seaweedfs:8333`; `Caddyfile`; `.env.example`; `README.md` runbook (Oracle instance and Security List, DNSExit A records, Oracle's own iptables rules, key-only SSH, unattended upgrades, Docker, day-to-day commands). Worker `EMAIL_SKIP_RESERVED` (unset: on for Resend only; prod sets true for Gmail SMTP). Smoke-tested on this Mac (ARM) with `DOMAIN=localhost`: all healthy, migrations, pages, `/v1`, socket.io, the sign-in email, the seed through `tools`, photos processed and served from `s3.`, the private bucket refusing anonymous reads. The public page's server render can't reach `https://localhost` from inside the container, which is a test artifact | Done |
+| 10b | Production stack, `infra/prod/`: `compose.yml` (project `pme-prod`; Caddy 2.11.9 is the only service with ports, 80/443; Postgres, Redis, SeaweedFS with its S3 users from a compose `configs` block; migrate, api, worker, web built from `infra/Dockerfile`; `tools` profile with the full toolchain for `pnpm db:seed`); Caddy has network aliases `<domain>` and `s3.<domain>`, so containers calling the public addresses reach it directly; the API signs upload links for `https://s3.<domain>`, and the worker and seed use `http://seaweedfs:8333`; `Caddyfile`; `.env.example`; `README.md` runbook (Oracle instance and Security List, DNSExit A records, Oracle's own iptables rules, key-only SSH, unattended upgrades, Docker, day-to-day commands). Worker `EMAIL_SKIP_RESERVED` (unset: on for Resend only; prod sets it true for either transport); prod email is `EMAIL_TRANSPORT` resend by default, smtp as the fallback. Smoke-tested on this Mac (ARM) with `DOMAIN=localhost`: all healthy, migrations, pages, `/v1`, socket.io, the sign-in email, the seed through `tools`, photos processed and served from `s3.`, the private bucket refusing anonymous reads. The public page's server render can't reach `https://localhost` from inside the container, which is a test artifact | Done |
 | 10c | Go live: the user creates the Oracle server, adds DNS, sets up the server and starts the stack following the README; then the hosted seed and a check by hand | Next |
-| 10d | After go-live: Sentry, Google sign-in (test mode), R2 or Resend if wanted | |
+| 10d | After go-live: Sentry, Google sign-in (test mode), R2 if wanted | |
 | 10e | CI/CD: GitHub Actions builds arm64 images, pushes to GHCR, deploys over SSH, migrates, health-checks, rolls back | |
 | 10f | Operations: nightly `pg_dump` to R2 and a restore drill, uptime monitor, logs, runbook | |
 

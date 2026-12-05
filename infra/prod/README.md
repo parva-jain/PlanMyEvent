@@ -8,7 +8,7 @@ The free services this setup needs:
 | --- | --- | --- |
 | Server | Oracle Cloud Always Free, `VM.Standard.A1.Flex` (ARM) | Everything |
 | Domain | DNSExit free domain (`planmyevent.run.place`) | The address and HTTPS |
-| Email | Gmail with an app password | Sign-in codes, invitations |
+| Email | Resend (free: 3,000 a month, 100 a day), domain verified through DNSExit | Sign-in codes, invitations |
 | Bot check | Cloudflare Turnstile (free account, no card) | The public registration form |
 
 ## 1. Create the server (Oracle console)
@@ -34,6 +34,13 @@ Add two A records:
 - `s3.planmyevent.run.place` → the same IP
 
 Check from your laptop with `dig +short planmyevent.run.place`. It must print the IP before Caddy can get a certificate.
+
+For email, add the domain in Resend (Domains → Add domain → `planmyevent.run.place`, region closest to India). Then add every record Resend lists in DNSExit, exactly as shown:
+
+- the DKIM TXT record;
+- the MX and TXT (SPF) records for the `send` subdomain.
+
+Press Verify in Resend. DNS can take a few minutes to an hour. Optionally, a DMARC TXT record at `_dmarc` with `v=DMARC1; p=none;` helps mail stay out of spam.
 
 ## 3. Prepare the server
 
@@ -76,7 +83,12 @@ chmod 600 .env
 Notes for some of the values:
 
 - **`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`:** Cloudflare dashboard → Turnstile → Add widget, with hostname = your domain, mode Managed.
-- **`SMTP_URL`:** turn on 2-Step Verification on the Google account, then make an app password at <https://myaccount.google.com/apppasswords>. Write the `@` in the user name as `%40`: `smtps://you%40gmail.com:abcdefghijklmnop@smtp.gmail.com:465`. Gmail sends up to about 500 emails a day and always uses that address as the sender.
+- **`RESEND_API_KEY`:** Resend → API Keys, with "Sending access" only.
+- **`EMAIL_FROM`:** any address at the verified domain, such as `hello@planmyevent.run.place`.
+- **Gmail fallback:** if Resend's emails land in spam (free domains have a poor reputation), switch to Gmail. Make an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then set:
+  - `EMAIL_TRANSPORT=smtp`;
+  - `SMTP_URL=smtps://you%40gmail.com:<app-password>@smtp.gmail.com:465`;
+  - `EMAIL_FROM` = your Gmail address.
 
 ## 5. Start it
 

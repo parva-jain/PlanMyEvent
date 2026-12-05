@@ -142,8 +142,10 @@ services:
     environment:
       <<: *app-env
       S3_ENDPOINT: http://seaweedfs:8333
-      EMAIL_TRANSPORT: smtp
-      SMTP_URL: ${SMTP_URL:?}
+      # Resend by default; `smtp` with SMTP_URL (Gmail) is the fallback.
+      EMAIL_TRANSPORT: ${EMAIL_TRANSPORT:-resend}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_URL: ${SMTP_URL:-}
       EMAIL_FROM: ${EMAIL_FROM:?}
       EMAIL_SKIP_RESERVED: 'true'
       SENTRY_DSN: ${SENTRY_DSN:-}
