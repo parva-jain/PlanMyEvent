@@ -1,0 +1,115 @@
+# Production on one server
+
+The whole app runs on one Oracle Cloud Always Free ARM server with Docker Compose (decision 012). Caddy serves `https://<domain>` (web app, API under `/v1` and `/socket.io`) and `https://s3.<domain>` (storage), and fetches the certificates itself.
+
+The free services this setup needs:
+
+| What | Where | Used for |
+| --- | --- | --- |
+| Server | Oracle Cloud Always Free, `VM.Standard.A1.Flex` (ARM) | Everything |
+| Domain | DNSExit free domain (`planmyevent.run.place`) | The address and HTTPS |
+| Email | Gmail with an app password | Sign-in codes, invitations |
+| Bot check | Cloudflare Turnstile (free account, no card) | The public registration form |
+
+## 1. Create the server (Oracle console)
+
+1. **Create the instance:** Compute → Instances → Create instance.
+   - **Image:** Canonical Ubuntu 24.04 (the aarch64 build is picked automatically for the shape).
+   - **Shape:** Ampere `VM.Standard.A1.Flex`, 2 OCPUs, 12 GB. That leaves room inside the free 4 OCPU / 24 GB.
+   - **Networking:** keep the new public subnet, and keep "Assign a public IPv4 address" on.
+   - **SSH keys:** upload your public key (`~/.ssh/id_ed25519.pub`; make one with `ssh-keygen -t ed25519` if needed).
+   - **Boot volume:** 100 GB (the free tier allows 200 GB in total).
+2. **If you get "Out of host capacity":** try another availability domain, or try again later.
+3. **Note the public IP address.**
+4. **Open ports 80 and 443 in Oracle's firewall:** instance → subnet → Security List → Add Ingress Rules.
+   - Source `0.0.0.0/0`, TCP, destination port `80`.
+   - Again for `443`.
+   - Again for UDP `443` (optional, for HTTP/3).
+
+## 2. Point the domain at it (DNSExit)
+
+Add two A records:
+
+- `planmyevent.run.place` → the server's public IP
+- `s3.planmyevent.run.place` → the same IP
+
+Check from your laptop with `dig +short planmyevent.run.place`. It must print the IP before Caddy can get a certificate.
+
+## 3. Prepare the server
+
+```sh
+ssh ubuntu@<ip>
+
+# Updates, and security updates from now on without asking.
+sudo apt update && sudo apt -y full-upgrade
+sudo apt -y install unattended-upgrades git
+sudo dpkg-reconfigure -plow unattended-upgrades
+
+# Oracle's Ubuntu image has its own iptables rules that reject everything except SSH, even
+# after the Security List allows it. Let web traffic in and keep the rule across reboots.
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+sudo iptables -I INPUT 6 -m state --state NEW -p udp --dport 443 -j ACCEPT
+sudo netfilter-persistent save
+
+# SSH by key only.
+sudo sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+sudo systemctl restart ssh
+
+# Docker from Docker's own repository (includes the compose plugin).
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu
+exit   # sign in again so the docker group applies
+```
+
+## 4. Get the code and the settings
+
+```sh
+ssh ubuntu@<ip>
+git clone https://github.com/parva-jain/PlanMyEvent.git
+cd PlanMyEvent/infra/prod
+cp .env.example .env
+nano .env    # fill in every value; random ones from `openssl rand -hex 32`
+chmod 600 .env
+```
+
+Notes for some of the values:
+
+- **`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`:** Cloudflare dashboard → Turnstile → Add widget, with hostname = your domain, mode Managed.
+- **`SMTP_URL`:** turn on 2-Step Verification on the Google account, then make an app password at <https://myaccount.google.com/apppasswords>. Write the `@` in the user name as `%40`: `smtps://you%40gmail.com:abcdefghijklmnop@smtp.gmail.com:465`. Gmail sends up to about 500 emails a day and always uses that address as the sender.
+
+## 5. Start it
+
+```sh
+docker compose up -d --build --wait   # first build takes ~10 minutes on the ARM server
+docker compose ps
+curl -fsS https://planmyevent.run.place/v1/health/ready
+```
+
+Load the demo (demo users get `you+priya@gmail.com` and so on, from `DEMO_EMAIL_BASE`):
+
+```sh
+docker compose run --rm tools pnpm db:seed
+```
+
+## Day to day
+
+| Task | Command (in `infra/prod`) |
+| --- | --- |
+| Deploy the latest `main` | `git pull && docker compose up -d --build --wait` |
+| Logs | `docker compose logs -f api worker` (Ctrl-C stops following) |
+| Restart one app | `docker compose restart worker` |
+| Database shell | `docker compose exec postgres psql -U pme` |
+| Reset the demo | `docker compose run --rm tools pnpm db:seed` |
+| Free disk from old images | `docker image prune -f` |
+
+## What's not here yet
+
+These come after go-live:
+
+- images built by GitHub Actions instead of on the server;
+- nightly database backups off the server;
+- an uptime monitor;
+- Sentry.
+
+Until backups exist, the server's disk is the only copy of the data.

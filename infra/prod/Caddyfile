@@ -1,0 +1,23 @@
+# Caddy gets and renews HTTPS certificates for both addresses on its own (Let's Encrypt, with
+# ZeroSSL as the fallback). It sets X-Forwarded-For to the visitor's address, which the API
+# reads with `trust proxy` 1.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	@api path /v1/* /socket.io/*
+	handle @api {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+# Storage: browsers upload with signed links and read public photos here.
+s3.{$DOMAIN} {
+	reverse_proxy seaweedfs:8333
+}

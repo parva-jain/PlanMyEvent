@@ -34,3 +34,18 @@ The options considered:
 - **Oracle reclaims idle free servers.** A running app with real traffic avoids that, and the uptime monitor's requests count as activity.
 - **The real client address:** every request arrives through Cloudflare, so the API reads it from `CF-Connecting-IP` (`CLIENT_IP_HEADER`). The server must not be reachable except through Cloudflare.
 - **Moving later is cheap:** moving to managed services means changing connection strings, not code.
+
+## Amendment (2026-12-05): no paid domain, live first
+
+The owner chose not to buy a domain and wants the app live as soon as possible. What changed:
+
+- **Domain:** a free DNSExit domain, `planmyevent.run.place`. Its DNS stays at DNSExit.
+  - `run.place` isn't on the Public Suffix List, so Cloudflare can't take the zone, and there's no Cloudflare proxy, Tunnel or R2 custom domain.
+  - The server's firewall is the only way in (SSH, 80, 443).
+  - `CLIENT_IP_HEADER` stays unset, because Caddy sets X-Forwarded-For.
+- **One address:** Caddy serves the web app and the API from the same address (`/v1` and `/socket.io` go to the API), with storage at `s3.<domain>`.
+  - Other `*.run.place` sites can set cookies for `.run.place`, so keeping the app on one host is the safer way to run sign-in.
+- **Storage:** SeaweedFS runs on the server (as it does locally) instead of R2. That's no account and no card, and switching to R2 later is only settings.
+- **Email:** Gmail SMTP with an app password instead of Resend. The sender is the Gmail address, with a limit of about 500 a day. `EMAIL_SKIP_RESERVED=true` keeps demo addresses out of it.
+- **Builds:** images are built on the server (`docker compose up --build`) to go live quickly. GitHub Actions builds, backups off the server, monitoring and Sentry come after go-live.
+- **Cost:** ₹0.
