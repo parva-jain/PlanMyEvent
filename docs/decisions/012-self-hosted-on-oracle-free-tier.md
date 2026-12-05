@@ -46,6 +46,6 @@ The owner chose not to buy a domain and wants the app live as soon as possible. 
 - **One address:** Caddy serves the web app and the API from the same address (`/v1` and `/socket.io` go to the API), with storage at `s3.<domain>`.
   - Other `*.run.place` sites can set cookies for `.run.place`, so keeping the app on one host is the safer way to run sign-in.
 - **Storage:** SeaweedFS runs on the server (as it does locally) instead of R2. That's no account and no card, and switching to R2 later is only settings.
-- **Email:** Gmail SMTP with an app password instead of Resend. The sender is the Gmail address, with a limit of about 500 a day. `EMAIL_SKIP_RESERVED=true` keeps demo addresses out of it.
+- **Email:** Resend, with `planmyevent.run.place` verified through DNSExit records. Gmail SMTP with an app password is the fallback if mail from the free domain lands in spam. `EMAIL_SKIP_RESERVED=true` keeps demo addresses out of either.
 - **Builds:** images are built on the server (`docker compose up --build`) to go live quickly. GitHub Actions builds, backups off the server, monitoring and Sentry come after go-live.
 - **Cost:** ₹0.
