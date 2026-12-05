@@ -19,7 +19,11 @@ The free services this setup needs:
    - **Networking:** keep the new public subnet, and keep "Assign a public IPv4 address" on.
    - **SSH keys:** upload your public key (`~/.ssh/id_ed25519.pub`; make one with `ssh-keygen -t ed25519` if needed).
    - **Boot volume:** 100 GB (the free tier allows 200 GB in total).
-2. **If you get "Out of host capacity":** try another availability domain, or try again later.
+2. **If you get "Out of host capacity" or "not available in this availability domain":**
+   - Ask for 1 OCPU / 6 GB instead. That's enough; resize later.
+   - Retry at another time of day. Mumbai and Hyderabad have a single availability domain, so there's nowhere else to pick.
+   - Or upgrade the account to Pay As You Go. ARM capacity is far easier to get, and Always Free resources stay free. Set a small budget alert first (Billing → Budgets).
+   - Don't use the free `VM.Standard.E2.1.Micro`: 1 GB of memory is too little for this stack.
 3. **Note the public IP address.**
 4. **Open ports 80 and 443 in Oracle's firewall:** instance → subnet → Security List → Add Ingress Rules.
    - Source `0.0.0.0/0`, TCP, destination port `80`.
