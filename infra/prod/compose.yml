@@ -1,0 +1,203 @@
+# Production: the whole app on one server (decision 012). On the server, from this folder:
+#   docker compose up -d --build --wait
+# Settings come from .env next to this file (copy .env.example). See README.md.
+#
+# Only Caddy publishes ports (80 and 443); everything else is reachable only inside this
+# network. One address serves both apps: /v1 and /socket.io go to the API, the rest to the web.
+name: pme-prod
+
+x-app-env: &app-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  DATABASE_URL: postgres://pme:${POSTGRES_PASSWORD:?}@postgres:5432/pme
+  REDIS_URL: redis://redis:6379
+  S3_REGION: us-east-1
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+  S3_PUBLIC_BUCKET: pme-public
+  S3_PRIVATE_BUCKET: pme-private
+
+x-build: &build
+  context: ../..
+  dockerfile: infra/Dockerfile
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates; keep it, or Caddy asks for new ones on every start
+      - caddy-config:/config
+    networks:
+      default:
+        # Containers that call the public addresses (the web app rendering pages, the API
+        # signing upload links) reach Caddy directly instead of leaving the server and coming
+        # back through its public IP.
+        aliases:
+          - ${DOMAIN}
+          - s3.${DOMAIN}
+
+  postgres:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pme
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: pme
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pme -d pme']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7.4.11-alpine
+    restart: unless-stopped
+    # BullMQ needs `noeviction`; the append-only file keeps queues across restarts.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Object storage on this server (R2 later is only settings). Public at https://s3.<domain>.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.48
+    restart: unless-stopped
+    command:
+      - mini
+      - -dir=/data
+      - -bucket=pme-public,pme-private
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -webdav=false
+      - -admin.ui=false
+    configs:
+      - source: seaweedfs-s3
+        target: /etc/seaweedfs/s3.json
+    volumes:
+      - seaweedfs-data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8333/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      <<: *build
+      target: migrate
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://pme:${POSTGRES_PASSWORD:?}@postgres:5432/pme
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      <<: *build
+      target: api
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      WEB_ORIGIN: https://${DOMAIN}
+      API_URL: https://${DOMAIN}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      INVITATION_LINK_KEY: ${INVITATION_LINK_KEY:?}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?}
+      # Upload links are signed for the public storage address, which browsers use.
+      S3_ENDPOINT: https://s3.${DOMAIN}
+      MEDIA_PUBLIC_URL: https://s3.${DOMAIN}/pme-public
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: production
+      SHUTDOWN_GRACE_SECONDS: 5
+    depends_on: &app-deps
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+
+  worker:
+    build:
+      <<: *build
+      target: worker
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      S3_ENDPOINT: http://seaweedfs:8333
+      EMAIL_TRANSPORT: smtp
+      SMTP_URL: ${SMTP_URL:?}
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      EMAIL_SKIP_RESERVED: 'true'
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: production
+    depends_on: *app-deps
+
+  web:
+    build:
+      <<: *build
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: https://${DOMAIN}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?}
+        NEXT_PUBLIC_GOOGLE_SIGN_IN: ${GOOGLE_SIGN_IN:-false}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # One-off tasks with the full toolchain: `docker compose run --rm tools pnpm db:seed`.
+  tools:
+    profiles: [tools]
+    build:
+      <<: *build
+      target: build
+    environment:
+      <<: *app-env
+      NODE_ENV: development # the seed runs through tsx; every value it needs is set here
+      S3_ENDPOINT: http://seaweedfs:8333
+      INVITATION_LINK_KEY: ${INVITATION_LINK_KEY:?}
+      WEB_ORIGIN: https://${DOMAIN}
+      DEMO_EMAIL_BASE: ${DEMO_EMAIL_BASE:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+configs:
+  # SeaweedFS's S3 users: the apps' key, and anonymous read on the public bucket only.
+  seaweedfs-s3:
+    content: |
+      {
+        "identities": [
+          {
+            "name": "pme",
+            "credentials": [{ "accessKey": "${S3_ACCESS_KEY_ID}", "secretKey": "${S3_SECRET_ACCESS_KEY}" }],
+            "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+          },
+          { "name": "anonymous", "actions": ["Read:pme-public"] }
+        ]
+      }
+
+volumes:
+  postgres-data:
+  redis-data:
+  seaweedfs-data:
+  caddy-data:
+  caddy-config:
