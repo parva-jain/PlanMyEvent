@@ -15,14 +15,17 @@ const logger = new Logger('EmailTransport');
     {
       provide: EMAIL_TRANSPORT,
       inject: [WORKER_ENV],
-      useFactory: (env: WorkerEnv) =>
-        env.EMAIL_TRANSPORT === 'resend'
-          ? // Never the address in logs (as in the processor), only that one was skipped.
-            skipUndeliverable(resendTransport(env.RESEND_API_KEY!, env.EMAIL_FROM), () =>
-              logger.log('skipped email to a reserved domain'),
-            )
-          : // Mailpit catches everything, so demo users can still sign in locally.
-            smtpTransport(env.SMTP_URL, env.EMAIL_FROM),
+      useFactory: (env: WorkerEnv) => {
+        const transport =
+          env.EMAIL_TRANSPORT === 'resend'
+            ? resendTransport(env.RESEND_API_KEY!, env.EMAIL_FROM)
+            : smtpTransport(env.SMTP_URL, env.EMAIL_FROM);
+        // Off for Mailpit, so demo users can still sign in locally. Never the address in logs
+        // (as in the processor), only that one was skipped.
+        return env.EMAIL_SKIP_RESERVED
+          ? skipUndeliverable(transport, () => logger.log('skipped email to a reserved domain'))
+          : transport;
+      },
     },
     EmailCriticalProcessor,
   ],

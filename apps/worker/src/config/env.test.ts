@@ -45,4 +45,12 @@ describe('loadWorkerEnv', () => {
       loadWorkerEnv({ ...production, EMAIL_TRANSPORT: 'resend', RESEND_API_KEY: 're_123' }),
     ).toMatchObject({ EMAIL_TRANSPORT: 'resend' });
   });
+
+  it('skips reserved domains through Resend by default, through SMTP when asked', () => {
+    expect(loadWorkerEnv({}).EMAIL_SKIP_RESERVED).toBe(false);
+    expect(
+      loadWorkerEnv({ EMAIL_TRANSPORT: 'resend', RESEND_API_KEY: 're_123' }).EMAIL_SKIP_RESERVED,
+    ).toBe(true);
+    expect(loadWorkerEnv({ EMAIL_SKIP_RESERVED: 'true' }).EMAIL_SKIP_RESERVED).toBe(true);
+  });
 });
