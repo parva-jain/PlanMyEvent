@@ -24,7 +24,10 @@ The free services this setup needs:
    - Retry at another time of day. Mumbai and Hyderabad have a single availability domain, so there's nowhere else to pick.
    - Or upgrade the account to Pay As You Go. ARM capacity is far easier to get, and Always Free resources stay free. Set a small budget alert first (Billing → Budgets).
    - Don't use the free `VM.Standard.E2.1.Micro`: 1 GB of memory is too little for this stack.
-3. **Note the public IP address.**
+3. **Note the public IP address.** If it shows `-`, the instance has no public address.
+   - Fix it: instance → Networking (or Attached VNICs) → primary VNIC → IP administration (or IPv4 Addresses) → ⋮ Edit → Public IP type **Ephemeral public IP**.
+   - If that option is greyed out, the subnet is private. Recreate the instance with "Create new virtual cloud network" and a public subnet, or add an Internet Gateway, a `0.0.0.0/0` route and a public subnet.
+   - Check it from your laptop with `ssh ubuntu@<ip>`. If it hangs, allow TCP 22 in the Security List.
 4. **Open ports 80 and 443 in Oracle's firewall:** instance → subnet → Security List → Add Ingress Rules.
    - Source `0.0.0.0/0`, TCP, destination port `80`.
    - Again for `443`.
