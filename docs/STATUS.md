@@ -8,7 +8,12 @@ Last updated: Dec 3, 2026 · Updated at the end of every working step.
 
 ### Start here (next session)
 
-1. Go live by following `infra/prod/README.md`. The user is claiming `planmyevent.run.place` (DNSExit) and signing up for Oracle Cloud, and needs a Gmail app password and Turnstile keys. Then: create the server, add the DNS records, set up the server, fill in `.env`, `docker compose up -d --build --wait`, then `docker compose run --rm tools pnpm db:seed`.
+1. Go live by following `infra/prod/README.md`. Where it stood on Dec 8:
+   - **Done by the user:** Oracle account and the instance created (the A1 shape wasn't available at first; README section 1 has the workarounds). The public IP showed as `-` until an ephemeral public IP was attached (README section 1, step 3).
+   - **Next:** from the Mac, `ssh ubuntu@<public-ip>`. If it hangs, check port 22 in the subnet's Security List. Then the 80/443 ingress rules (section 1, step 4), the DNSExit A records for `planmyevent.run.place` and `s3.planmyevent.run.place` (section 2), server prep (section 3), `.env` (section 4), `docker compose up -d --build --wait` and the seed (section 5).
+   - **Still needed from the user:** a Gmail app password (2-Step Verification on) and Turnstile keys (widget hostname `planmyevent.run.place`). Confirm the DNSExit domain is claimed.
+   - **On the server:** check that the public event page renders (its server render goes through Caddy's network alias; the Mac smoke test couldn't check this).
+   - **Not pushed yet:** `feat/m10-deployment` exists only locally. The server clones `main`, so ask the user before pushing and opening the PR; they rebase-merge it. Until then, the server could `git clone -b feat/m10-deployment` once the branch is pushed.
 2. After go-live: 10e and 10f.
 
 ### Milestone 10 (in progress)
