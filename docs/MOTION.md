@@ -110,7 +110,7 @@ Build these once in `apps/web/src/components/motion/` and use them everywhere; s
 | Component | Behavior | Default |
 | --- | --- | --- |
 | `Reveal` | Fade in and rise `rise` px when it enters the viewport, once | `base` duration, `out` ease, triggers at 20% visible |
-| `RevealGroup` | Staggers its `Reveal` children | `stagger.section` on marketing, `stagger.list` in app |
+| `RevealGroup` | Staggers its `Reveal` children; triggers at 20% visible, or when its top is 20% into the screen (for groups taller than the screen) | `stagger.section` on marketing, `stagger.list` in app |
 | `CountUp` | Counts from 0 (or the previous value) to the target | 800 ms first load, 400 ms on updates, `out` ease, `en-IN` format |
 | `ProgressFill` | Bar or ring fills from 0 to value | 600 ms `out`; turns green with a 150 ms color fade at 100% |
 | `Pressable` | Scale to `press` while pressed | `instant`, CSS |
