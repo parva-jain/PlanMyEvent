@@ -5,7 +5,15 @@
 # Node 22.23.4 is a security release (Oct 21, 2026), taken ahead of the usual release-age wait.
 ARG NODE_IMAGE=node:22.23.4-alpine3.24
 
-FROM ${NODE_IMAGE} AS base
+# Everything up to the final images runs on the building machine's own chip; only the final stages
+# are for the target. Building for another chip (`--platform linux/amd64` on an ARM Mac) this way
+# avoids emulating pnpm, which hangs.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS base
+ARG BUILDARCH TARGETARCH
+# Building for another chip: also install the prebuilt native packages (sharp) for that one.
+RUN if [ "$BUILDARCH" != "$TARGETARCH" ]; then \
+      printf '\nsupportedArchitectures:\n  os: [linux]\n  cpu: [x64, arm64]\n  libc: [musl]\n'; \
+    fi > /cross-build.yaml
 # Installed with npm because corepack can't launch pnpm 12 (see docs/STATUS.md).
 RUN npm install -g pnpm@12.14.0
 ENV CI=true
@@ -15,12 +23,13 @@ WORKDIR /repo
 # dependency changes, not on every source edit.
 FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm fetch
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    cat /cross-build.yaml >> pnpm-workspace.yaml && pnpm fetch
 
 FROM deps AS build
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --offline
+    cat /cross-build.yaml >> pnpm-workspace.yaml && pnpm install --frozen-lockfile --offline
 RUN pnpm turbo run build --filter=@pme/api --filter=@pme/worker
 # A self-contained folder per Node app: its dist plus production dependencies only, with
 # workspace packages copied in rather than symlinked. @pme/db's carries the compiled
