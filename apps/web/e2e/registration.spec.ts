@@ -137,6 +137,38 @@ test.describe('open registration', () => {
     await expect(page.getByTestId('public-link')).toContainText(`/e/${event.slug}`);
   });
 
+  test('a page much taller than the screen shows its content before any scrolling', async ({
+    page,
+  }) => {
+    const { owner, event } = await conference(page);
+    const E = `${API_URL}/v1/events/${event.id}`;
+    const { version } = (await (await owner.get(E)).json()) as { version: number };
+    const description = `First line\n${'More\n'.repeat(300)}`;
+    const saved = await owner.patch(E, {
+      headers: { ...headers, 'If-Match': `"${version}"` },
+      data: { description },
+    });
+    expect(saved.ok()).toBe(true);
+
+    await stubTurnstile(page);
+    await page.goto(`/e/${event.slug}`);
+    const content = page.getByText('First line');
+    await expect(content).toBeInViewport();
+    // Playwright counts opacity 0 as visible, so read it from every ancestor.
+    await expect
+      .poll(() =>
+        content.evaluate((el) => {
+          let opacity = 1;
+          for (let node: Element | null = el; node; node = node.parentElement) {
+            opacity *= Number(getComputedStyle(node).opacity);
+          }
+          return opacity;
+        }),
+      )
+      .toBe(1);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('a private event has no public page', async ({ page }) => {
     const owner = await signUp(page);
     const res = await owner.post(`${API_URL}/v1/events`, {
