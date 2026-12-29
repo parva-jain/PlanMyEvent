@@ -13,8 +13,7 @@ Last updated: Dec 29, 2026 · Updated at the end of every working step.
    - The user can't sign in to the Oracle console. Until that's fixed, a stopped server or a lost public IP can't be recovered.
    - Next: get the console login back and move to an A1 server (1 OCPU / 6 GB is enough), or rent a 4 GB server.
    - Not checked: a server reboot. There are no backups yet.
-   - The PR from `feat/m10-deployment` to `main` is open; the user rebase-merges it.
-   - Known bug: on a long public event page, everything below the title stays invisible until the visitor scrolls. `RevealGroup` (`apps/web/src/components/motion/reveal.tsx`) waits for 20% of the group to be visible, which a group taller than about four screens can't reach at first. Fix it, then rebuild and redeploy the web image.
+   - Merged to `main` in PR #11. The rest of milestone 10 starts from a new branch.
 2. Then 10d, 10e and 10f.
 
 ### Milestone 10 (in progress)
