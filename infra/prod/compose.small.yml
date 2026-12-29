@@ -1,0 +1,72 @@
+# Overrides for a server with about 1 GB of memory (Oracle's VM.Standard.E2.1.Micro, x86).
+# Turned on by this line in .env, so every `docker compose` command picks it up:
+#   COMPOSE_FILE=compose.yml:compose.small.yml
+#
+# The server can't build the images; they are built elsewhere for linux/amd64 and copied over
+# (README "On a 1 GB server"). It also needs 2 GB of swap.
+
+x-light-healthcheck:
+  &light-healthcheck # The images' own checks start a whole Node process every 10 seconds; wget costs almost nothing.
+  interval: 30s
+  timeout: 10s
+  start_period: 180s
+  start_interval: 5s
+
+services:
+  caddy:
+    environment:
+      GOMEMLIMIT: 40MiB
+
+  postgres:
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_parallel_workers_per_gather=0
+      - -c
+      - jit=off
+
+  seaweedfs:
+    environment:
+      # No GOMEMLIMIT: it idles near 80 MB, and a limit close to that keeps the garbage
+      # collector running all the time (14% of a core instead of 1%).
+      GOGC: '50'
+
+  migrate:
+    image: pme-prod-migrate
+    build: !reset null
+    pull_policy: never
+
+  api:
+    image: pme-prod-api
+    build: !reset null
+    pull_policy: never
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+    healthcheck:
+      <<: *light-healthcheck
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4000/v1/health/live']
+
+  worker:
+    image: pme-prod-worker
+    build: !reset null
+    pull_policy: never
+    environment:
+      NODE_OPTIONS: --max-old-space-size=128
+
+  web:
+    image: pme-prod-web
+    build: !reset null
+    pull_policy: never
+    environment:
+      NODE_OPTIONS: --max-old-space-size=128
+    healthcheck:
+      <<: *light-healthcheck
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
