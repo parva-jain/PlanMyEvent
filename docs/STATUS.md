@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: Dec 3, 2026 · Updated at the end of every working step.
+Last updated: Dec 29, 2026 · Updated at the end of every working step.
 
 ## Current focus
 
@@ -8,13 +8,14 @@ Last updated: Dec 3, 2026 · Updated at the end of every working step.
 
 ### Start here (next session)
 
-1. Go live by following `infra/prod/README.md`. Where it stood on Dec 8:
-   - **Done by the user:** Oracle account and the instance created (the A1 shape wasn't available at first; README section 1 has the workarounds). The public IP showed as `-` until an ephemeral public IP was attached (README section 1, step 3).
-   - **Next:** from the Mac, `ssh ubuntu@<public-ip>`. If it hangs, check port 22 in the subnet's Security List. Then the 80/443 ingress rules (section 1, step 4), the DNSExit A records for `planmyevent.run.place` and `s3.planmyevent.run.place` (section 2), server prep (section 3), `.env` (section 4), `docker compose up -d --build --wait` and the seed (section 5).
-   - **Still needed from the user:** a Gmail app password (2-Step Verification on) and Turnstile keys (widget hostname `planmyevent.run.place`). Confirm the DNSExit domain is claimed.
-   - **On the server:** check that the public event page renders (its server render goes through Caddy's network alias; the Mac smoke test couldn't check this).
-   - **Not pushed yet:** `feat/m10-deployment` exists only locally. The server clones `main`, so ask the user before pushing and opening the PR; they rebase-merge it. Until then, the server could `git clone -b feat/m10-deployment` once the branch is pushed.
-2. After go-live: 10e and 10f.
+1. **Live since Dec 29** at <https://planmyevent.run.place>, demo data loaded, on a stopgap server:
+   - Oracle `VM.Standard.E2.1.Micro` (x86, 1 GB, Mumbai), with `infra/prod/compose.small.yml` (README "On a 1 GB server"). Files are in `~/pme` on the server; images are built on the Mac and copied over SSH. Good for a demo with a few people, not for real events.
+   - The user can't sign in to the Oracle console. Until that's fixed, a stopped server or a lost public IP can't be recovered.
+   - Next: get the console login back and move to an A1 server (1 OCPU / 6 GB is enough), or rent a 4 GB server.
+   - Not checked: a server reboot. There are no backups yet.
+   - The PR from `feat/m10-deployment` to `main` is open; the user rebase-merges it.
+   - Known bug: on a long public event page, everything below the title stays invisible until the visitor scrolls. `RevealGroup` (`apps/web/src/components/motion/reveal.tsx`) waits for 20% of the group to be visible, which a group taller than about four screens can't reach at first. Fix it, then rebuild and redeploy the web image.
+2. Then 10d, 10e and 10f.
 
 ### Milestone 10 (in progress)
 
@@ -30,7 +31,7 @@ CI-built images, backups and monitoring come after go-live.
 | --- | --- | --- |
 | 10a | Ready the code: Next.js 16.4.6 (security advisory); `CLIENT_IP_HEADER` on the API (`cf-connecting-ip` behind Cloudflare; rate limits, Turnstile and Better Auth read the visitor, not the proxy); `migrate` image is the compiled `@pme/db` (`dist/migrate.js`, 188 MB, no toolchain); web builds in its own `web-build` stage with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_SIGN_IN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` build arguments (an empty one falls back); venue `mapUrl` http(s) only; `safeReturnTo` resolves with `new URL` and requires the same origin | Done |
 | 10b | Production stack, `infra/prod/`: `compose.yml` (project `pme-prod`; Caddy 2.11.9 is the only service with ports, 80/443; Postgres, Redis, SeaweedFS with its S3 users from a compose `configs` block; migrate, api, worker, web built from `infra/Dockerfile`; `tools` profile with the full toolchain for `pnpm db:seed`); Caddy has network aliases `<domain>` and `s3.<domain>`, so containers calling the public addresses reach it directly; the API signs upload links for `https://s3.<domain>`, and the worker and seed use `http://seaweedfs:8333`; `Caddyfile`; `.env.example`; `README.md` runbook (Oracle instance and Security List, DNSExit A records, Oracle's own iptables rules, key-only SSH, unattended upgrades, Docker, day-to-day commands). Worker `EMAIL_SKIP_RESERVED` (unset: on for Resend only; prod sets it true for either transport); prod email is `EMAIL_TRANSPORT` smtp (Gmail) by default; resend for a paid domain later. Smoke-tested on this Mac (ARM) with `DOMAIN=localhost`: all healthy, migrations, pages, `/v1`, socket.io, the sign-in email, the seed through `tools`, photos processed and served from `s3.`, the private bucket refusing anonymous reads. The public page's server render can't reach `https://localhost` from inside the container, which is a test artifact | Done |
-| 10c | Go live: the user creates the Oracle server, adds DNS, sets up the server and starts the stack following the README; then the hosted seed and a check by hand | Next |
+| 10c | Go live: the user creates the Oracle server, adds DNS, sets up the server and starts the stack following the README; then the hosted seed and a check by hand. Live on the 1 GB Micro with `compose.small.yml`; the Dockerfile now compiles on the building machine's own chip and only the final stages are for the target. Checked: HTTPS, pages, public event page render, WebSocket, sign-in email through Gmail, photos | Done (stopgap server) |
 | 10d | After go-live: Sentry, Google sign-in (test mode), R2 if wanted | |
 | 10e | CI/CD: GitHub Actions builds arm64 images, pushes to GHCR, deploys over SSH, migrates, health-checks, rolls back | |
 | 10f | Operations: nightly `pg_dump` to R2 and a restore drill, uptime monitor, logs, runbook | |
