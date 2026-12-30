@@ -31,12 +31,16 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     cat /cross-build.yaml >> pnpm-workspace.yaml && pnpm install --frozen-lockfile --offline
 RUN pnpm turbo run build --filter=@pme/api --filter=@pme/worker
+
 # A self-contained folder per Node app: its dist plus production dependencies only, with
 # workspace packages copied in rather than symlinked. @pme/db's carries the compiled
 # migrate script and the migration files.
-RUN pnpm deploy --filter=@pme/api --prod --legacy /out/api \
+FROM build AS bundles
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm deploy --filter=@pme/api --prod --legacy /out/api \
  && pnpm deploy --filter=@pme/worker --prod --legacy /out/worker \
  && pnpm deploy --filter=@pme/db --prod --legacy /out/db
+
 # The web app builds in its own stage, so the API, worker and migrate images don't wait for it.
 # The browser bundle has NEXT_PUBLIC_* values written into it at build time, so they are
 # build arguments (unset: the local defaults).
@@ -51,14 +55,14 @@ RUN pnpm turbo run build --filter=@pme/web
 FROM ${NODE_IMAGE} AS migrate
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build --chown=node:node /out/db ./
+COPY --from=bundles --chown=node:node /out/db ./
 USER node
 CMD ["node", "dist/migrate.js"]
 
 FROM ${NODE_IMAGE} AS api
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build --chown=node:node /out/api ./
+COPY --from=bundles --chown=node:node /out/api ./
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
@@ -68,7 +72,7 @@ CMD ["node", "dist/main.js"]
 FROM ${NODE_IMAGE} AS worker
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build --chown=node:node /out/worker ./
+COPY --from=bundles --chown=node:node /out/worker ./
 USER node
 CMD ["node", "dist/main.js"]
 
