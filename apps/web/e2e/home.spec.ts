@@ -3,11 +3,14 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 // Expected text comes from the translation file, so copy edits don't break the tests.
-const home = (
-  JSON.parse(readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8')) as {
-    home: Record<string, Record<string, unknown>>;
-  }
-).home;
+const messages = JSON.parse(
+  readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8'),
+) as {
+  home: Record<string, Record<string, unknown>>;
+  app: { theme: Record<string, string> };
+};
+const { home } = messages;
+const { theme } = messages.app;
 const text = (section: string, ...path: string[]) =>
   path.reduce<unknown>(
     (node, key) => (node as Record<string, unknown>)[key],
@@ -81,6 +84,34 @@ test.describe('home page', () => {
     await page.waitForTimeout(800);
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBe(0);
     expect(errors).toEqual([]);
+  });
+
+  test('the light/dark button changes the theme, and the choice survives a reload', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.goto('/');
+    const html = page.locator('html');
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.getByRole('button', { name: theme.switchToDark! }).click();
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    await page.reload();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.getByRole('button', { name: theme.switchToLight! }).click();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    expect(errors).toEqual([]);
+  });
+
+  test.describe('on a device set to dark', () => {
+    test.use({ colorScheme: 'dark' });
+
+    test('starts dark and one tap makes it light', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      await page.getByRole('button', { name: theme.switchToLight! }).click();
+      await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    });
   });
 
   test('header gains its background once the page scrolls', async ({ page }) => {

@@ -14,6 +14,7 @@ import { Reveal, RevealGroup } from '@/components/motion/reveal';
 import { RollingNumber } from '@/components/motion/rolling-number';
 import { ACCENT } from '@/components/shell/accents';
 import { Badge } from '@/components/ui/badge';
+import { ThemeButton } from '@/components/theme-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Input, PhoneInput } from '@/components/ui/input';
@@ -49,7 +50,8 @@ export function PublicEventPage({ page }: { page: PublicEvent }) {
     : (page.wholeEvent?.registration ?? 'not_open');
 
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="relative min-h-dvh bg-bg">
+      <ThemeButton className="absolute top-8 right-6 z-10 sm:top-4 sm:right-4" />
       <main id="main" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6 sm:py-10">
         <m.header
           className={cn(

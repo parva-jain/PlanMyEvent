@@ -14,6 +14,7 @@ Last updated: Dec 29, 2026 · Updated at the end of every working step.
    - Next: get the console login back and move to an A1 server (1 OCPU / 6 GB is enough), or rent a 4 GB server.
    - Not checked: a server reboot. There are no backups yet.
    - Merged to `main` in PR #11. The rest of milestone 10 starts from a new branch.
+   - Dec 30, `feat/theme-switch`: a light/dark button in every page header (`theme-button.tsx`); before, only the event sidebar and the phone's More screen had a theme control.
 2. Then 10d, 10e and 10f.
 
 ### Milestone 10 (in progress)

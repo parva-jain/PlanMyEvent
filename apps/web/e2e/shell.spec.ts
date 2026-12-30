@@ -11,6 +11,7 @@ const app = (
       status: Record<string, string>;
       quickAdd: Record<string, string>;
       switcher: Record<string, string>;
+      theme: Record<string, string>;
       sections: Record<string, { headline: string }>;
     };
   }
@@ -215,6 +216,14 @@ test.describe('app shell', () => {
     // The expense form opens straight away.
     await expect(page).toHaveURL(new RegExp(`${HOME}/budget\\?add=1$`));
     await expect(page.getByTestId('expense-form')).toBeVisible();
+  });
+
+  test('the top bar switches between light and dark', async ({ page }) => {
+    await page.goto(HOME);
+    await page.getByRole('button', { name: app.theme.switchToDark! }).click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await page.getByRole('button', { name: app.theme.switchToLight! }).click();
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
   });
 
   test('unknown sections show not found', async ({ page }) => {

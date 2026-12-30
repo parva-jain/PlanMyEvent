@@ -24,6 +24,7 @@ import { Reveal, RevealGroup } from '@/components/motion/reveal';
 import { RollingNumber } from '@/components/motion/rolling-number';
 import { Skeleton } from '@/components/motion/skeleton';
 import { ACCENT, ACCENT_HEX } from '@/components/shell/accents';
+import { ThemeButton } from '@/components/theme-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ApiError } from '@/lib/api';
@@ -127,7 +128,8 @@ export function InvitePage({ token }: { token: string }) {
 function Frame({ children }: { children: ReactNode }) {
   const t = useTranslations('invite');
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="relative min-h-dvh bg-bg">
+      <ThemeButton className="absolute top-8 right-6 z-10 sm:top-4 sm:right-4" />
       <main id="main" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6 sm:py-10">
         {children}
         <footer className="flex items-center justify-center gap-2 py-6 text-small text-fg-muted">
