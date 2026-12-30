@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { LogoMark } from '@/components/motion/logo-mark';
+import { ThemeButton } from '@/components/theme-button';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -74,6 +75,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <ThemeButton />
           <Button
             asChild
             variant="ghost"

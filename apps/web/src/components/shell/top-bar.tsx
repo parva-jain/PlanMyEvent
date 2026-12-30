@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
+import { ThemeButton } from '@/components/theme-button';
+
 import { EventSwitcherSheet } from './event-switcher';
 import { NotificationBell } from './notification-bell';
 import { QuickAddButton } from './quick-add';
@@ -11,7 +13,7 @@ import { StatusWidget } from './status-widget';
  * Phone and tablet: event switcher (the sidebar holds it on desktop); phone also shows the API
  * status dot (the rail shows it on tablet).
  * Desktop: status and the "+ Add" button (DESIGN.md "Quick add").
- * Everywhere: the notifications bell.
+ * Everywhere: the light/dark button and the notifications bell.
  */
 export function TopBar() {
   const t = useTranslations('app');
@@ -27,8 +29,11 @@ export function TopBar() {
         <EventSwitcherSheet />
       </div>
       <div className="ml-auto flex items-center gap-4">
-        <StatusWidget compact className="sm:hidden" />
-        <NotificationBell />
+        <StatusWidget compact className="max-[359px]:hidden sm:hidden" />
+        <div className="flex items-center">
+          <ThemeButton />
+          <NotificationBell />
+        </div>
         <div className="hidden lg:block">
           <QuickAddButton />
         </div>

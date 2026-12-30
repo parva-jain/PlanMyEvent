@@ -32,6 +32,7 @@ import { useShouldReduceMotion } from '@/components/motion/motion-provider';
 import { Skeleton } from '@/components/motion/skeleton';
 import { ACCENT, ACCENT_HEX } from '@/components/shell/accents';
 import { eventHref, MY_EVENTS_HREF } from '@/components/shell/nav';
+import { ThemeButton } from '@/components/theme-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
@@ -278,9 +279,10 @@ function Shell({
         <div className="mx-auto flex h-16 max-w-content items-center gap-3 px-4 lg:px-8">
           <LogoMark size={32} />
           <span className="text-h3 font-bold">{t('title')}</span>
+          <ThemeButton className="ml-auto" />
           <Link
             href={MY_EVENTS_HREF}
-            className="ml-auto flex items-center gap-1 rounded-control px-2 py-1 text-label text-fg-secondary hover:text-fg"
+            className="flex items-center gap-1 rounded-control px-2 py-1 text-label text-fg-secondary hover:text-fg"
           >
             <X aria-hidden className="size-4" />
             {t('cancel')}

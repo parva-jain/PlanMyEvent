@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/motion/skeleton';
 import { ACCENT } from '@/components/shell/accents';
 import { MyTasks } from '@/components/tasks/my-tasks';
 import { eventHref, NEW_EVENT_HREF } from '@/components/shell/nav';
+import { ThemeButton } from '@/components/theme-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useMyEvents } from '@/lib/events';
@@ -71,7 +72,9 @@ export function MyEvents() {
         <div className="mx-auto flex h-16 max-w-content items-center gap-3 px-4 lg:px-8">
           <LogoMark size={32} />
           <span className="text-h3 font-bold">{t('brand')}</span>
-          <SignOutButton className="ml-auto" />
+          <ThemeButton className="ml-auto" />
+          <SignOutButton compact className="w-11 sm:hidden" />
+          <SignOutButton className="hidden sm:flex" />
         </div>
       </header>
       <main id="main" className="mx-auto flex max-w-content flex-col gap-8 px-4 py-8 lg:px-8">
